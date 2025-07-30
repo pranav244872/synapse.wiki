@@ -1,7 +1,3 @@
-# API Documentation
-
-[High Level Architecture](High%20Level%20Architecture.md)
-
 ## Overview
 
 This document describes the API endpoints implemented in the `api` package, detailing request and response formats, expected headers, authorization requirements, and error handling.
