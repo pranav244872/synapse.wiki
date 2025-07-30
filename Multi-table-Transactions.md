@@ -1,7 +1,3 @@
-# Multi-table Transactions
-
-[Old](Old.md)
-
 # 📦 `db.Store` – Transactional Data Layer for Synapse
 
 The `Store` type wraps `db.Queries` with support for complex **multi-step transactional workflows**. It uses `pgxpool.Pool` to manage PostgreSQL connections and ensures **ACID guarantees** through explicit transaction boundaries.
