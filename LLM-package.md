@@ -1,5 +1,3 @@
-# LLM package
-
 ## 📦 Package `skillz`
 
 The `skillz` package provides intelligent utilities for **extracting** and **normalizing technical skills** from raw text (e.g., resumes or job descriptions) using a pluggable **LLM (Large Language Model)** client. It also estimates **proficiency levels** for recognized skills based on contextual evidence.
