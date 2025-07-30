@@ -1,5 +1,3 @@
-# Project
-
 # 🧠 Synapse – Smart Task & Skill Matching Platform
 
 **One-liner:**
@@ -64,22 +62,22 @@ An intelligent project management tool that automatically recommends the best-fi
 
 ---
 
-[Developer Notes Developer Notes](https://github.com/pranav244872/synapse/wiki/Developer%20Notes.md-Developer%20Notes)
+[Developer Notes](https://github.com/pranav244872/synapse/wiki/Developer%20Notes.md)
 
-[Database Schema Documentation Database Schema Documentation](https://github.com/pranav244872/synapse/wiki/Database%20Schema%20Documentation.md-Database%20Schema%20Documentation)
+[Database Schema](https://github.com/pranav244872/synapse/wiki/Database%20Schema%20Documentation.md)
 
-[Basic CRUD Basic CRUD](https://github.com/pranav244872/synapse/wiki/Basic%20CRUD.md-Basic%20CRUD)
+[Basic CRUD](https://github.com/pranav244872/synapse/wiki/Basic%20CRUD.md)
 
-[Utils Package Utils Package](https://github.com/pranav244872/synapse/wiki/Utils%20Package.md-Utils%20Package)
+[Utils Package](https://github.com/pranav244872/synapse/wiki/Utils%20Package.md-Utils%20Package)
 
-[LLM package LLM package](https://github.com/pranav244872/synapse/wiki/LLM%20package.md-LLM%20package)
+[LLM package](https://github.com/pranav244872/synapse/wiki/LLM%20package.md)
 
-[Multi-table Transactions Multi-table Transactions](https://github.com/pranav244872/synapse/wiki/Multi-table%20Transactions.md-Multi-table%20Transactions)
+[Multi-table Transactions](https://github.com/pranav244872/synapse/wiki/Multi-table%20Transactions.md)
 
-[Config Package Config Package](https://github.com/pranav244872/synapse/wiki/Config%20Package.md-Config%20Package)
+[Config Package](https://github.com/pranav244872/synapse/wiki/Config%20Package.md)
 
-[JWT Package JWT Package](https://github.com/pranav244872/synapse/wiki/JWT%20Package.md-JWT%20Package)
+[JWT Package](https://github.com/pranav244872/synapse/wiki/JWT%20Package.md)
 
-[admin Tools admin Tools](https://github.com/pranav244872/synapse/wiki/admin%20Tools.md-admin%20Tools)
+[admin Tools](https://github.com/pranav244872/synapse/wiki/admin%20Tools.md)
 
-[API Documentation API Documentation](https://github.com/pranav244872/synapse/wiki/API%20Documentation.md-API%20Documentation)
+[API Documentation](https://github.com/pranav244872/synapse/wiki/API%20Documentation.md)
