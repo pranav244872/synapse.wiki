@@ -1,5 +1,3 @@
-# JWT Package
-
 # 🔐 `token` – JWT Authentication Engine
 
 The `token` package provides a secure and minimal interface to **create** and **validate JSON Web Tokens (JWTs)** using a symmetric key (HMAC-SHA256).
