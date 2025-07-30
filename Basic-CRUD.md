@@ -1,5 +1,3 @@
-# Basic CRUD
-
 task_required_skills
 
 | Function Name | Operation Type | Description | Arguments | Returns |
