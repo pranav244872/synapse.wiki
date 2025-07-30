@@ -1,5 +1,3 @@
-# admin Tools
-
 # 🛠️ `CreateAdmin` – CLI Tool to Seed an Admin User
 
 The `CreateAdmin` CLI command creates a new **admin user** in the database. It's used to **bootstrap the first superuser** for your system, often run once during setup or testing.
