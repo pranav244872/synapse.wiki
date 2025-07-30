@@ -1,8 +1,5 @@
-# Database Schema Documentation
-
-[https://dbdiagram.io/d/687a6830f413ba3508958cb8](https://dbdiagram.io/d/687a6830f413ba3508958cb8)
-
 # 📄 Synapse – Database Schema Documentation
+[https://dbdiagram.io/d/687a6830f413ba3508958cb8](https://dbdiagram.io/d/687a6830f413ba3508958cb8)
 
 This document describes the PostgreSQL database schema that powers **Synapse**, a collaborative talent and task management platform. The schema is structured to support real-time collaboration, skill-based task assignment, and organizational visibility through teams and roles.
 
