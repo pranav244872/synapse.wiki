@@ -1,5 +1,3 @@
-# Config Package
-
 # ⚙️ `config` – Environment Configuration Loader
 
 The `config` package uses **Viper** to load application settings from `.env` files and environment variables. It centralizes important runtime configuration like database URLs, server addresses, and secret keys.
