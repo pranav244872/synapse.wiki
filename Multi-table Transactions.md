@@ -1,6 +1,6 @@
 # Multi-table Transactions
 
-[Old](Old%20238d3f155a0d8084b760f7e13bf59d4d.md)
+[Old](Old.md)
 
 # 📦 `db.Store` – Transactional Data Layer for Synapse
 

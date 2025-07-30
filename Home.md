@@ -64,22 +64,22 @@ An intelligent project management tool that automatically recommends the best-fi
 
 ---
 
-[Developer Notes](Developer%20Notes%20238d3f155a0d80f7979cec9078df8316.md)
+[Developer Notes](Developer%20Notes.md)
 
-[Database Schema Documentation](Database%20Schema%20Documentation%20234d3f155a0d80449b76dd39d5e41403.md)
+[Database Schema Documentation](Database%20Schema%20Documentation.md)
 
-[Basic CRUD](Basic%20CRUD%20236d3f155a0d80659066c8eb5016f8f0.md)
+[Basic CRUD](Basic%20CRUD.md)
 
-[Utils Package](Utils%20Package%2023fd3f155a0d801389ffff1747a36e58.md)
+[Utils Package](Utils%20Package.md)
 
-[LLM package](LLM%20package%20238d3f155a0d8073ba1cc2cea4270825.md)
+[LLM package](LLM%20package.md)
 
-[Multi-table Transactions](Multi-table%20Transactions%20236d3f155a0d80fc9626e74be22dbaf5.md)
+[Multi-table Transactions](Multi-table%20Transactions.md)
 
-[Config Package](Config%20Package%20240d3f155a0d807b853ec330bfa7ddaa.md)
+[Config Package](Config%20Package.md)
 
-[JWT Package](JWT%20Package%20240d3f155a0d80a59f90f2926d45bff6.md)
+[JWT Package](JWT%20Package.md)
 
-[admin Tools](admin%20Tools%20240d3f155a0d80788fb7cb325cd4f200.md)
+[admin Tools](admin%20Tools.md)
 
-[API Documentation](API%20Documentation%20240d3f155a0d80659ac8c14d56766df8.md)
+[API Documentation](API%20Documentation.md)

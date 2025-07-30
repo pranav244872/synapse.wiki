@@ -1,6 +1,6 @@
 # API Documentation
 
-[High Level Architecture](High%20Level%20Architecture%20240d3f155a0d8000a979ebf63eea1039.md)
+[High Level Architecture](High%20Level%20Architecture.md)
 
 ## Overview
 
