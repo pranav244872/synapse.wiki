@@ -1,5 +1,3 @@
-# Utils Package
-
 # 🧰 `util` – Random Generators & Helpers for Testing / Seeding
 
 The `util` package provides **helper functions for generating random data**, useful for testing, data seeding, and bootstrapping mock environments. It includes utilities for **random strings, emails, names, task metadata**, and **password hashing**.
