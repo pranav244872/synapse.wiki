@@ -1,212 +1,350 @@
 ## Overview
 
-This document describes the API endpoints implemented in the `api` package, detailing request and response formats, expected headers, authorization requirements, and error handling.
-
-The API is versioned under `/api/v1` and built using the Gin framework in Go. It uses JWT tokens for authentication and authorization on protected routes.
+The **Synapse v1 API** is a RESTful service for handling user authentication, team and project management, task creation, and skill extraction. It is implemented using the **Gin** framework in **Go** and adheres to REST principles.
 
 ---
 
-## Common Header Requirements
+## Common Elements
 
-### Authorization Header
+### Base URL
 
-For **protected endpoints**, clients must include the `Authorization` header with the following format:
+All endpoints are prefixed with:
+
+```
+/api/v1
+
+```
+
+---
+
+### Authentication
+
+Protected endpoints require a JSON Web Token (JWT) in the `Authorization` header:
 
 ```
 Authorization: Bearer <JWT_TOKEN>
 
 ```
 
-- **Bearer**: Keyword indicating the token type.
-- **JWT_TOKEN**: A valid JSON Web Token issued by the `/auth/login` endpoint.
+### JWT Payload Claims
 
-Requests without this header or with an invalid token will receive a `401 Unauthorized` response.
+| Claim | Type | Description |
+| --- | --- | --- |
+| `user_id` | number | ID of the authenticated user |
+| `role` | string | Role assigned to the user (`manager`, etc.) |
+| `team_id` | number | ID of the team the user belongs to |
+| `exp` | number | Expiration timestamp of the token |
+
+Unauthorized access attempts will receive a `401 Unauthorized` response.
+
+---
+
+### Error Response Format
+
+All error responses follow a consistent format:
+
+```json
+{
+  "error": "a message describing the failure"
+}
+
+```
 
 ---
 
 ## Endpoints
 
-### 1. POST `/api/v1/auth/login`
+### 🔐 Authentication
 
-Authenticate a user and receive a JWT token.
+### `POST /api/v1/auth/login`
 
-### Request Body (JSON)
+Authenticates a user and returns a JWT token.
 
-| Field | Type | Description | Validation |
-| --- | --- | --- | --- |
-| email | string | User's registered email | Required, valid email format |
-| password | string | User's password | Required, minimum 6 characters |
+- **Authorization:** Public
 
-Example:
+**Request Body**
 
 ```json
 {
-  "email": "user@example.com",
-  "password": "securepassword"
+  "email": "manager@synapse.com",
+  "password": "securepassword123"
 }
 
 ```
 
-### Response Body (JSON)
+**Success Response**
 
-| Field | Type | Description |
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+
+```
+
+**Error Codes**
+
+| Code | Status | Description |
 | --- | --- | --- |
-| token | string | JWT access token |
-
-Example:
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR..."
-}
-
-```
-
-### Errors
-
-- `400 Bad Request`: Malformed JSON or validation failure.
-- `404 Not Found`: Email not found in the system.
-- `401 Unauthorized`: Password incorrect.
-- `500 Internal Server Error`: Server or DB failure.
+| 400 | Bad Request | Invalid/missing fields |
+| 401 | Unauthorized | Incorrect credentials |
+| 404 | Not Found | Email not associated with any user |
+| 500 | Internal Server Error | Database or server issue |
 
 ---
 
-### 2. POST `/api/v1/invitations`
+### 📩 Invitations
 
-Create a new invitation (Protected Endpoint)
+### `POST /api/v1/invitations`
 
-### Headers
+Sends an invitation to join a team.
 
-| Header | Value format | Required |
-| --- | --- | --- |
-| Authorization | `Bearer <JWT_TOKEN>` | Yes |
+- **Authorization:** Protected (JWT)
 
-Only authenticated users with valid tokens can access this endpoint.
-
-### Request Body (JSON)
-
-| Field | Type | Description | Validation |
-| --- | --- | --- | --- |
-| email | string | Email address to invite | Required, valid email |
-| role | enum | Role assigned to invitee | Required, values: `manager`, `engineer` |
-
-Example:
+**Request Body**
 
 ```json
 {
-  "email": "newuser@example.com",
+  "email": "new.engineer@example.com",
   "role": "engineer"
 }
 
 ```
 
-### Response Body (JSON)
-
-Returns the created invitation object (from DB).
-
-Example:
+**Success Response**
 
 ```json
 {
-  "id": 123,
+  "id": 12,
   "inviter_id": 1,
-  "email_to_invite": "newuser@example.com",
+  "email_to_invite": "new.engineer@example.com",
   "role_to_invite": "engineer",
+  "team_id": { "Int64": 1, "Valid": true },
+  "token": "unique-invitation-token-string",
   "status": "pending",
-  "created_at": "2025-07-30T10:00:00Z",
-  "expires_at": "2025-08-30T10:00:00Z"
+  "created_at": "2025-08-01T14:30:00Z",
+  "expires_at": "2025-08-08T14:30:00Z"
 }
 
 ```
 
-### Errors
+**Error Codes**
 
-- `400 Bad Request`: Validation failure.
-- `401 Unauthorized`: Missing or invalid JWT.
-- `500 Internal Server Error`: Server or DB failure.
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Missing/invalid fields, missing `team_id` for managers |
+| 401 | Unauthorized | No valid token |
+| 403 | Forbidden | Engineers cannot invite managers |
+| 404 | Not Found | `team_id` does not exist |
+| 409 | Conflict | Duplicate invitation or team already has a manager |
+| 500 | Server Error | Database failure or other internal issue |
 
 ---
 
-### 3. POST `/api/v1/invitations/accept`
+### `POST /api/v1/invitations/accept`
 
-Accept an invitation and create a new user account.
+Accepts an invitation and registers a user.
 
-### Request Body (JSON)
+- **Authorization:** Public
 
-| Field | Type | Description | Validation |
-| --- | --- | --- | --- |
-| token | string | Invitation token from email | Required |
-| name | string | Full name of the new user | Required |
-| password | string | Password for the new account | Required, minimum 6 chars |
-| resumeText | string | Plain text of user resume | Required |
-
-Example:
+**Request Body**
 
 ```json
 {
-  "token": "invitation_token_abc123",
+  "token": "unique-invitation-token-string",
   "name": "Jane Doe",
-  "password": "securepassword",
-  "resumeText": "Experienced in Golang, Docker, AWS..."
+  "password": "newsecurepassword",
+  "resumeText": "Experienced software engineer with skills in Go, Python, and AWS."
 }
 
 ```
 
-### Response Body (JSON)
-
-| Field | Type | Description |
-| --- | --- | --- |
-| user | object | Created user details |
-| token | string | JWT token for authentication |
-
-Example:
+**Success Response**
 
 ```json
 {
   "user": {
-    "id": 5,
+    "id": 15,
     "name": "Jane Doe",
-    "email": "invitee@example.com",
+    "email": "new.engineer@example.com",
     "role": "engineer",
-    "created_at": "2025-07-30T10:10:00Z"
+    "team_id": { "Int64": 1, "Valid": true },
+    "created_at": "2025-08-01T14:45:00Z"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR..."
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 
 ```
 
-### Errors
+**Error Codes**
 
-- `400 Bad Request`: Validation failure or expired/invalid invitation.
-- `404 Not Found`: Invitation token not found.
-- `500 Internal Server Error`: Server or DB failure.
-
----
-
-## Middleware: JWT Authentication
-
-- The `authMiddleware` validates the JWT token in the `Authorization` header.
-- On success, JWT claims (e.g., `user_id`, `role`) are stored in the request context for handlers to access.
-- On failure, returns `401 Unauthorized`.
-
-### Authorization Header Format
-
-```
-Authorization: Bearer <JWT_TOKEN>
-
-```
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Invalid data, expired/invalid invitation |
+| 404 | Not Found | Invitation token not found |
+| 500 | Server Error | Skill extraction or user creation failure |
 
 ---
 
-## Error Response Format
+### 📁 Teams
 
-All error responses follow this JSON format:
+### `POST /api/v1/teams`
+
+Creates a new team. Only accessible by users with the **admin** role.
+
+- **Authorization:** Protected (Role: `admin`)
+
+---
+
+**Request Body**
 
 ```json
 {
-  "error": "error message describing the failure"
+  "team_name": "Engineering Alpha"
 }
 
 ```
 
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| team_name | string | ✅ Yes | Unique name of the new team. |
+
 ---
+
+**Success Response**
+
+```json
+{
+  "id": 3,
+  "team_name": "Engineering Alpha",
+  "manager_id": null,
+  "created_at": "2025-08-01T15:00:00Z"
+}
+
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | integer | Unique ID of the team. |
+| team_name | string | Name of the newly created team. |
+| manager_id | integer|null | Will be `null` until a manager is assigned. |
+| created_at | string | Timestamp of when the team was created (ISO8601). |
+
+---
+
+**Error Codes**
+
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Input validation failed (e.g., missing or invalid `team_name`). |
+| 401 | Unauthorized | JWT is missing or invalid. |
+| 403 | Forbidden | User does not have admin privileges. |
+| 500 | Server Error | Team creation failed due to a backend error. |
+
+---
+
+**Notes**
+
+- The `manager_id` field is intentionally unset on team creation. Managers are assigned via an invitation-accept flow.
+- Team names are assumed to be unique; conflicts (e.g., duplicate names) may cause server errors depending on database constraints.
+
+---
+
+### 📁 Projects
+
+### `POST /api/v1/projects`
+
+Creates a new project for the manager’s team.
+
+- **Authorization:** Protected (Role: `manager`)
+
+**Request Body**
+
+```json
+{
+  "name": "Synapse Q4 Feature Launch",
+  "description": "Develop and launch the new real-time collaboration feature set."
+}
+
+```
+
+**Success Response**
+
+```json
+{
+  "id": 5,
+  "project_name": "Synapse Q4 Feature Launch",
+  "description": {
+    "String": "Develop and launch the new real-time collaboration feature set.",
+    "Valid": true
+  },
+  "team_id": 1,
+  "created_at": "2025-08-01T15:00:00Z"
+}
+
+```
+
+**Error Codes**
+
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Validation failure |
+| 401 | Unauthorized | JWT is missing or invalid |
+| 403 | Forbidden | User is not a manager or lacks team assignment |
+| 500 | Server Error | Project creation failed in backend |
+
+---
+
+### ✅ Tasks
+
+### `POST /api/v1/tasks`
+
+Creates a new task for a specific project. Extracts and links required skills from the description.
+
+- **Authorization:** Protected (Role: `manager`)
+
+**Request Body**
+
+```json
+{
+  "project_id": 5,
+  "title": "Setup CI/CD Pipeline",
+  "description": "Implement a full CI/CD pipeline using Github Actions and Docker. Requires containerization.",
+  "priority": "high"
+}
+
+```
+
+**Success Response**
+
+```json
+{
+  "Task": {
+    "id": 21,
+    "project_id": { "Int64": 5, "Valid": true },
+    "title": "Setup CI/CD Pipeline",
+    "description": {
+      "String": "Implement a full CI/CD pipeline using Github Actions and Docker.",
+      "Valid": true
+    },
+    "status": "todo",
+    "priority": "high",
+    "created_at": "2025-08-01T15:10:00Z",
+    "updated_at": "2025-08-01T15:10:00Z"
+  },
+  "RequiredSkills": [
+    { "id": 1, "name": "github-actions", "created_at": "2025-08-01T15:10:00Z" },
+    { "id": 4, "name": "docker", "created_at": "2025-08-01T15:10:00Z" }
+  ]
+}
+
+```
+
+**Error Codes**
+
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Missing or invalid task fields |
+| 401 | Unauthorized | Token is missing or invalid |
+| 403 | Forbidden | User is not authorized to create tasks in the target project |
+| 404 | Not Found | Project does not exist |
+| 500 | Server Error | Skill extraction or task creation failed |
