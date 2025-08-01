@@ -59,14 +59,17 @@ skills
 | `DeleteSkill` | Delete | Deletes a skill from the database by its ID. | `ctx context.Context`, `id int64` | `error` |
 
 projects
-
 | Function Name | Operation Type | Description | Arguments | Returns |
 | --- | --- | --- | --- | --- |
-| `CreateProject` | Create (Insert) | Inserts a new project into the `projects` table. | `ctx context.Context`,`projectName string` | `Project`, `error` |
-| `GetProject` | Read (Select) | Retrieves a single project by its unique ID. | `ctx context.Context`,`id int64` | `Project`, `error` |
-| `ListProjects` | Read (Select) | Retrieves a paginated list of all projects, ordered by ID. | `ctx context.Context`,`arg ListProjectsParams { Limit int32, Offset int32 }` | `[]Project`, `error` |
-| `UpdateProject` | Update | Updates the name of a specific project. | `ctx context.Context`,`arg UpdateProjectParams { ID int64, ProjectName string }` | `Project`, `error` |
-| `DeleteProject` | Delete | Deletes a project from the database by its ID. | `ctx context.Context`,`id int64` | `error` |
+| `CountProjects` | Read (Select) | Returns the total number of projects. | `ctx context.Context` | `int64`, `error` |
+| `CreateProject` | Create (Insert) | Inserts a new project into the `projects` table. | `ctx context.Context`, `arg CreateProjectParams { ProjectName string, TeamID int64, Description pgtype.Text }` | `Project`, `error` |
+| `DeleteProject` | Delete | Deletes a project by its ID. | `ctx context.Context`, `id int64` | `error` |
+| `DeleteProjectByTeam` | Delete | Deletes a project by its ID, only if it belongs to the specified team. | `ctx context.Context`, `arg DeleteProjectByTeamParams { ID int64, TeamID int64 }` | `error` |
+| `GetProject` | Read (Select) | Retrieves a single project by its ID. | `ctx context.Context`, `id int64` | `Project`, `error` |
+| `GetProjectByIDAndTeam` | Read (Select) | Retrieves a project by ID, only if it belongs to the specified team. | `ctx context.Context`, `arg GetProjectByIDAndTeamParams { ID int64, TeamID int64 }` | `Project`, `error` |
+| `ListProjects` | Read (Select) | Retrieves a paginated list of all projects ordered by ID. | `ctx context.Context`, `arg ListProjectsParams { Limit int32, Offset int32 }` | `[]Project`, `error` |
+| `ListProjectsByTeam` | Read (Select) | Retrieves paginated list of projects for a specific team. | `ctx context.Context`, `arg ListProjectsByTeamParams { TeamID int64, Limit int32, Offset int32 }` | `[]Project`, `error` |
+| `UpdateProject` | Update | Updates a project's name and/or description; supports partial updates via COALESCE. | `ctx context.Context`, `arg UpdateProjectParams { ID int64, TeamID int64, ProjectName string, Description pgtype.Text }` | `Project`, `error` |
 
 user_skills
 
