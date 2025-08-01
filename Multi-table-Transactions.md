@@ -1,3 +1,4 @@
+
 # 📦 `db.Store` – Transactional Data Layer for Synapse
 
 The `Store` type wraps `db.Queries` with support for complex **multi-step transactional workflows**. It uses `pgxpool.Pool` to manage PostgreSQL connections and ensures **ACID guarantees** through explicit transaction boundaries.
@@ -310,7 +311,7 @@ fmt.Println("Task marked as complete and user availability reset.")
 
 ---
 
-### ✅ `CreateInvitationTx`
+## ✅ `CreateInvitationTx`
 
 ```go
 func (s *Store) CreateInvitationTx(
@@ -320,7 +321,9 @@ func (s *Store) CreateInvitationTx(
 
 ```
 
-Creates an invitation for a new user with a specified role. Ensures inviter has the correct permissions and prevents duplicates.
+Creates a new invitation for a user to join the platform with a specific role and associated team. Enforces strict role hierarchy, team assignment rules, and avoids duplicate invitations. Fully transactional.
+
+---
 
 ### ⬇️ Params
 
@@ -328,10 +331,13 @@ Creates an invitation for a new user with a specified role. Ensures inviter has 
 type CreateInvitationTxParams struct {
 	InviterID     int64        // ID of the user sending the invitation
 	EmailToInvite string       // Email address of the invitee
-	RoleToInvite  UserRole     // Role assigned to the invitee
+	RoleToInvite  UserRole     // Role to assign to the invitee
+	TeamID        pgtype.Int8  // Required for manager invites; ignored for engineers (auto-derived)
 }
 
 ```
+
+---
 
 ### ⬆️ Returns
 
@@ -342,31 +348,60 @@ type CreateInvitationTxResult struct {
 
 ```
 
+---
+
 ### 🧠 Logic
 
-1. Fetch and validate inviter’s role.
-    - Admins can invite Managers.
-    - Managers can invite Engineers.
-2. Check for existing pending invitation to the same email.
-3. Generate a secure UUID token.
-4. Set expiration time (default: 72 hours).
-5. Insert the invitation into the database.
-
-> 🔐 Enforces role hierarchy and deduplication.
-> 
-> 
-> 🧾 Fully transactional — either the invitation is created or nothing is committed.
-> 
+1. **Validate Inviter**
+    
+    Fetch the inviter and verify their role:
+    
+    - **Admins** can invite **Managers** only.
+    - **Managers** can invite **Engineers** only.
+    - Any other role is denied.
+2. **Team Assignment**
+    - If inviting a **Manager**:
+        - `TeamID` must be explicitly provided.
+        - The specified team must exist and not already have a manager.
+    - If inviting an **Engineer**:
+        - The team is automatically inferred from the inviter (manager).
+        - The manager must already be assigned to a team.
+3. **Deduplication**
+    - Prevents sending another invitation if one is already pending for the same email.
+4. **Secure Token Generation**
+    - Generates a UUID token for the invite.
+5. **Set Expiration**
+    - Default: 72 hours from creation.
+6. **Persist Invitation**
+    - Creates the invitation in the database along with all necessary details.
 
 ---
 
-## ✅ `CreateInvitationTx` Example
+### ❌ Possible Errors
+
+```go
+var (
+	ErrPermissionDenied           = errors.New("user does not have permission for this action")
+	ErrDuplicateInvitation        = errors.New("a pending invitation for this email already exists")
+	ErrInvalidRoleSequence        = errors.New("invitations can only be for a lower role in the hierarchy (admin -> manager -> engineer)")
+	ErrTeamIDRequiredForManager   = errors.New("a team ID must be provided when inviting a manager")
+	ErrManagerMustHaveTeam        = errors.New("a manager must be assigned to a team to invite engineers")
+	ErrTeamNotFound               = errors.New("the specified team was not found")
+	ErrTeamAlreadyHasManager      = errors.New("the specified team already has a manager assigned")
+)
+
+```
+
+---
+
+### ✅ Example
 
 ```go
 params := db.CreateInvitationTxParams{
-	InviterID:     1, // ID of an admin or manager
-	EmailToInvite: "new.engineer@example.com",
-	RoleToInvite:  db.UserRoleEngineer,
+	InviterID:     1, // Admin user
+	EmailToInvite: "new.manager@example.com",
+	RoleToInvite:  db.UserRoleManager,
+	TeamID:        pgtype.Int8{Int64: 10, Valid: true}, // Must be valid for manager
 }
 
 result, err := store.CreateInvitationTx(ctx, params)
@@ -381,10 +416,11 @@ fmt.Printf("Created invitation for %s with token %s (expires at %v)\n",
 
 ```
 
-> ✅ Sends an invitation from a manager to a new engineer with proper role validation and token generation.
+> 🔐 Role-Aware + Team-Specific + Fully Transactional
 > 
-
----
+> 
+> ⚠️ Enforces **strict hierarchy** and **team validation**, prevents accidental or unauthorized invitations.
+> 
 
 ## 🔒 Internal Helpers
 
@@ -441,4 +477,4 @@ for name, skill := range skillMap {
 | `ProcessNewTask` | ✅ Task, TaskSkill | – | External | ✅ | ✅ |
 | `AssignTaskToUser` | – | ✅ Task, User | ❌ | – | ✅ |
 | `CompleteTask` | – | ✅ Task, User | ❌ | – | ✅ |
-| `CreateInvitationTx` | ✅ Invitation | – | ❌ | – | ✅ |
+| `CreateInvitationTx` | ✅ Invitation | – | ❌ | – | ✅ |⏎     
