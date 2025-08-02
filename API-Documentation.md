@@ -348,3 +348,86 @@ Creates a new task for a specific project. Extracts and links required skills fr
 | 403 | Forbidden | User is not authorized to create tasks in the target project |
 | 404 | Not Found | Project does not exist |
 | 500 | Server Error | Skill extraction or task creation failed |
+
+---
+
+### 🤖 Recommendations
+
+### `POST /api/v1/recommendations`
+
+Fetches recommended engineers for a specific task using required skills and an external ML-based recommendation engine.
+
+- **Authorization:** Protected (Role: `manager`)
+
+---
+
+**Request Body**
+
+```json
+{
+  "task_id": 21,
+  "limit": 5
+}
+
+```
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `task_id` | number | ✅ Yes | ID of the task for which recommendations are requested |
+| `limit` | number | ❌ No | Max number of recommendations to return (default: 10, max: 50) |
+
+---
+
+**Success Response**
+
+```json
+{
+  "recommendations": [
+    {
+      "user_id": 7,
+      "name": "Alice Engineer",
+      "email": "alice@synapse.com",
+      "score": 0.92
+    },
+    {
+      "user_id": 12,
+      "name": "Bob Developer",
+      "email": "bob@synapse.com",
+      "score": 0.85
+    }
+  ]
+}
+
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | number | ID of the recommended engineer |
+| `name` | string | Name of the recommended engineer |
+| `email` | string | Email of the recommended engineer |
+| `score` | number | Relevance score from the recommender engine (0–1.0) |
+
+---
+
+**Error Codes**
+
+| Code | Status | Description |
+| --- | --- | --- |
+| 400 | Bad Request | Invalid `task_id` or request format |
+| 401 | Unauthorized | JWT token is missing or invalid |
+| 403 | Forbidden | Requester is not a manager or task does not belong to manager’s team |
+| 404 | Not Found | Task ID not found |
+| 503 | Service Unavailable | Recommender service is down or returns an error |
+| 500 | Server Error | Internal DB or enrichment error |
+
+---
+
+**Notes**
+
+- The endpoint first verifies the manager is authenticated and assigned to a team.
+- It ensures the task belongs to the manager’s team.
+- Then it fetches the required skills for the task and queries the **Synapse Recommender API**.
+- Results are enriched with engineer names and emails before being returned.
+- If no matching engineers are found or no skills are linked to the task, the `recommendations` array will be empty.
+
+---
