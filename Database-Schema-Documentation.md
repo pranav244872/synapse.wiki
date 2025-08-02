@@ -1,63 +1,93 @@
+<p><a href="https://dbdiagram.io/d/687a6830f413ba3508958cb8">https://dbdiagram.io/d/687a6830f413ba3508958cb8</a></p>
+<h1>📄 Synapse – Database Schema Documentation</h1>
+<p>This document describes the <strong>PostgreSQL database schema</strong> powering <strong>Synapse</strong>, a collaborative talent and task management platform. It supports real-time collaboration, skill-based task assignment, structured teams, and granular user roles.</p>
+<p>➡️ <a href="https://dbdiagram.io/d/687a6830f413ba3508958cb8">Explore visually on dbdiagram.io</a></p>
+<hr>
+<h2>🧠 Core Schema Domains</h2>
+<h3>🧑‍💻 Talent &amp; Organization</h3>
+<ul>
+<li><strong><code>teams</code></strong>: Represents organizational units. Each team has a unique name and a designated manager (optional).</li>
+<li><strong><code>users</code></strong>: All platform users. Tracks team membership, availability, and access role.</li>
+<li><strong><code>skills</code></strong>: Canonical list of approved platform-wide skills.</li>
+<li><strong><code>skill_aliases</code></strong>: Maps alternative names or abbreviations to canonical skills.</li>
+<li><strong><code>user_skills</code></strong>: Captures user proficiency in various skills using a normalized structure.</li>
+<li><strong><code>invitations</code></strong>: Handles onboarding via email, role assignment, and optional team association.</li>
+</ul>
+<h3>📋 Work &amp; Task Management</h3>
+<ul>
+<li><strong><code>projects</code></strong>: Logical containers for related tasks, now explicitly tied to teams.</li>
+<li><strong><code>tasks</code></strong>: Core execution unit. Tasks belong to a project and can be assigned to users.</li>
+<li><strong><code>task_required_skills</code></strong>: Defines what skills are necessary to complete a task.</li>
+</ul>
+<hr>
+<h2>🧾 Enum Types for Data Integrity</h2>
+
+Enum Type | Values | Description
+-- | -- | --
+availability_status | available, busy | Determines if a user is eligible for task assignment
+task_status | open, in_progress, done | Tracks task progress
+task_priority | low, medium, high, critical | Reflects urgency or importance
+proficiency_level | beginner, intermediate, expert | Represents user expertise
+user_role | admin, manager, engineer | Defines access levels and platform permissions
+
+
+<!-- notionvc: 323f6d6c-07d7-4b20-8ba8-acc0af140143 -->https://dbdiagram.io/d/687a6830f413ba3508958cb8
+
 # 📄 Synapse – Database Schema Documentation
-[https://dbdiagram.io/d/687a6830f413ba3508958cb8](https://dbdiagram.io/d/687a6830f413ba3508958cb8)
 
-This document describes the PostgreSQL database schema that powers **Synapse**, a collaborative talent and task management platform. The schema is structured to support real-time collaboration, skill-based task assignment, and organizational visibility through teams and roles.
+This document describes the **PostgreSQL database schema** powering **Synapse**, a collaborative talent and task management platform. It supports real-time collaboration, skill-based task assignment, structured teams, and granular user roles.
 
-Use [dbdiagram.io](https://dbdiagram.io/d/687a6830f413ba3508958cb8) to explore the full schema visually.
+➡️ [[Explore visually on dbdiagram.io](https://dbdiagram.io/d/687a6830f413ba3508958cb8)](https://dbdiagram.io/d/687a6830f413ba3508958cb8)
 
 ---
 
 ## 🧠 Core Schema Domains
 
-The schema supports two primary domains in Synapse:
-
 ### 🧑‍💻 Talent & Organization
 
-- **`teams`**: Represents functional or organizational teams within Synapse. Each team has a manager.
-- **`users`**: Represents all talent on the platform. Tracks availability, team, and role-based permissions.
-- **`skills`**: A canonical list of technical and non-technical skills used across the platform.
-- **`skill_aliases`**: Normalizes alternate terms (e.g., “JS” or “TypeScript”) to canonical skills.
-- **`user_skills`**: A mapping of user skills and their proficiency levels for accurate task matching.
-- **`invitations`**: Used to invite users to join Synapse with role pre-assignment and expiration tracking.
+- **`teams`**: Represents organizational units. Each team has a unique name and a designated manager (optional).
+- **`users`**: All platform users. Tracks team membership, availability, and access role.
+- **`skills`**: Canonical list of approved platform-wide skills.
+- **`skill_aliases`**: Maps alternative names or abbreviations to canonical skills.
+- **`user_skills`**: Captures user proficiency in various skills using a normalized structure.
+- **`invitations`**: Handles onboarding via email, role assignment, and optional team association.
 
 ### 📋 Work & Task Management
 
-- **`projects`**: Logical containers for related tasks. Useful for filtering and grouping workstreams.
-- **`tasks`**: The core unit of execution in Synapse. Each task can be prioritized, assigned, and tracked.
-- **`task_required_skills`**: Lists the specific skills needed to complete a given task, typically derived using NLP.
+- **`projects`**: Logical containers for related tasks, now explicitly tied to teams.
+- **`tasks`**: Core execution unit. Tasks belong to a project and can be assigned to users.
+- **`task_required_skills`**: Defines what skills are necessary to complete a task.
 
 ---
 
 ## 🧾 Enum Types for Data Integrity
 
-Synapse uses `ENUM` types for consistency and validation across common status and classification fields:
-
 | Enum Type | Values | Description |
 | --- | --- | --- |
-| `availability_status` | `available`, `busy` | Controls whether users are eligible for task assignment |
-| `task_status` | `open`, `in_progress`, `done` | Tracks where a task is in its lifecycle |
-| `task_priority` | `low`, `medium`, `high`, `critical` | Indicates task urgency |
-| `proficiency_level` | `beginner`, `intermediate`, `expert` | Used in task-skill matching and LLM extraction |
-| `user_role` | `admin`, `manager`, `engineer` | Controls access level and permissions in Synapse |
+| `availability_status` | `available`, `busy` | Determines if a user is eligible for task assignment |
+| `task_status` | `open`, `in_progress`, `done` | Tracks task progress |
+| `task_priority` | `low`, `medium`, `high`, `critical` | Reflects urgency or importance |
+| `proficiency_level` | `beginner`, `intermediate`, `expert` | Represents user expertise |
+| `user_role` | `admin`, `manager`, `engineer` | Defines access levels and platform permissions |
 
 ---
 
 ## 🔗 Relationships & Data Behavior
 
-Foreign keys and cascade rules ensure that data remains consistent and connected across Synapse’s schema:
-
 | From → To | Rule | Description |
 | --- | --- | --- |
-| `users.team_id → teams.id` | `SET NULL` | Users retain data if team is deleted |
-| `teams.manager_id → users.id` | `SET NULL` | Teams survive if their manager is removed |
+| `users.team_id → teams.id` | `SET NULL` | User remains, team reference cleared |
+| `teams.manager_id → users.id` | `SET NULL` | Team remains, manager reference cleared |
+| `projects.team_id → teams.id` | `CASCADE` | **New**: Deleting a team removes its projects |
 | `tasks.project_id → projects.id` | `CASCADE` | Deleting a project removes its tasks |
-| `tasks.assignee_id → users.id` | `SET NULL` | Tasks become unassigned if user is deleted |
-| `user_skills.user_id → users.id` | `CASCADE` | Deletes associated skills if user is deleted |
-| `user_skills.skill_id → skills.id` | `CASCADE` | Removes skill links if skill is deleted |
-| `task_required_skills.task_id → tasks.id` | `CASCADE` | Deletes skill requirements with the task |
-| `task_required_skills.skill_id → skills.id` | `CASCADE` | Cleans up if skill is removed from Synapse |
-| `skill_aliases.skill_id → skills.id` | `CASCADE` | Removes alias mappings if a skill is deleted |
-| `invitations.inviter_id → users.id` | `CASCADE` | Deletes invites if the sender is removed |
+| `tasks.assignee_id → users.id` | `SET NULL` | Unassigns task if user is deleted |
+| `user_skills.user_id → users.id` | `CASCADE` | Deletes skill mappings for removed users |
+| `user_skills.skill_id → skills.id` | `CASCADE` | Deletes mappings if skill is removed |
+| `task_required_skills.task_id → tasks.id` | `CASCADE` | Skill requirements removed with the task |
+| `task_required_skills.skill_id → skills.id` | `CASCADE` | Removed if skill is deleted |
+| `skill_aliases.skill_id → skills.id` | `CASCADE` | Alias removed if canonical skill is deleted |
+| `invitations.inviter_id → users.id` | `CASCADE` | Deletes invite if inviter is removed |
+| `invitations.team_id → teams.id` | `SET NULL` | **New**: Invitations can be optionally linked to teams |
 
 ---
 
@@ -66,10 +96,10 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 ### `teams`
 
 - `id`: Primary key
-- `team_name`: Unique name of the team
-- `manager_id`: Points to the team lead (`users.id`)
+- `team_name`: Unique, required
+- `manager_id`: Points to `users.id`, optional
 
-> Organizes users for filtering, reporting, and assignment workflows.
+> Organizes users and projects. Now required for projects and optionally linked to invitations.
 > 
 
 ---
@@ -78,11 +108,11 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 
 - `id`: Primary key
 - `name`, `email`, `password_hash`
-- `role`: From `user_role` enum
-- `availability`: From `availability_status` enum
-- `team_id`: Optional team association
+- `role`: From `user_role`, default = `engineer`
+- `availability`: From `availability_status`, default = `available`
+- `team_id`: Optional reference to `teams.id`
 
-> Represents a Synapse user, including their team and access role.
+> Users are core entities with assigned roles, skills, and team associations.
 > 
 
 ---
@@ -90,30 +120,30 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 ### `skills`
 
 - `id`: Primary key
-- `skill_name`: Canonical name (e.g., "PostgreSQL", "React Hooks")
-- `is_verified`: Whether it’s approved by an admin or ML engine
+- `skill_name`: Unique, canonical skill name
+- `is_verified`: Boolean, default = `false`
 
-> Centralized skill list for all extraction and normalization workflows.
+> Canonical set of skills used across the platform for matching and NLP-driven tagging.
 > 
 
 ---
 
 ### `skill_aliases`
 
-- `alias_name`: Primary key (e.g., "Golang")
-- `skill_id`: Foreign key to `skills`
+- `alias_name`: Primary key (e.g., “NodeJS”)
+- `skill_id`: Foreign key to `skills.id`
 
-> Handles fuzzy matching and NLP synonym normalization.
+> Normalizes skill input by mapping common variants to canonical skills.
 > 
 
 ---
 
 ### `user_skills`
 
-- `user_id`, `skill_id`: Composite primary key
-- `proficiency`: From `proficiency_level` enum
+- Composite PK: `user_id`, `skill_id`
+- `proficiency`: Enum `proficiency_level`
 
-> Models a user’s expertise, used for task matching and filtering.
+> Tracks each user’s level of proficiency per skill. Core to the recommendation engine.
 > 
 
 ---
@@ -121,9 +151,11 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 ### `projects`
 
 - `id`: Primary key
-- `project_name`: Required field
+- `project_name`: Required
+- `team_id`: Required
+- `description`: Optional text
 
-> Project context for grouping and tracking tasks.
+> Projects now require a team, ensuring better access control and reporting.
 > 
 
 ---
@@ -131,23 +163,25 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 ### `tasks`
 
 - `id`: Primary key
-- `project_id`: Required FK
-- `title`, `description`
-- `status`: Task progress state
-- `priority`: Urgency of task
-- `assignee_id`: Optional user assignment
-- `created_at`, `completed_at`
+- `project_id`: Required foreign key
+- `title`: Required
+- `description`: Optional
+- `status`: From `task_status`, default = `open`
+- `priority`: From `task_priority`, default = `medium`
+- `assignee_id`: Optional reference to `users.id`
+- `created_at`: Defaults to `now()`
+- `completed_at`: Optional
 
-> Core entity in Synapse used for task execution and reporting.
+> Tasks are the atomic unit of work, connected to projects and (optionally) users.
 > 
 
 ---
 
 ### `task_required_skills`
 
-- `task_id`, `skill_id`: Composite primary key
+- Composite PK: `task_id`, `skill_id`
 
-> Defines the required skills for a task, typically extracted via LLM.
+> Defines what skills are required for a task. Typically used in recommendation logic.
 > 
 
 ---
@@ -155,13 +189,26 @@ Foreign keys and cascade rules ensure that data remains consistent and connected
 ### `invitations`
 
 - `id`: Primary key
-- `email`, `invitation_token`: Unique fields
-- `role_to_invite`: From `user_role` enum
-- `inviter_id`: Who sent the invitation
-- `status`: Pending, accepted, or expired
-- `created_at`, `expires_at`
+- `email`: Required, unique
+- `invitation_token`: Required, unique
+- `role_to_invite`: Enum `user_role`
+- `inviter_id`: Required
+- `team_id`: **New**: Optional team association
+- `status`: (`pending`, `accepted`, `expired`), default = `pending`
+- `created_at`: Default = `now()`
+- `expires_at`: Required
 
-> Handles user invitations, roles, and lifecycle management.
+> Manages invitation flows and role-based onboarding. Can now enforce team context for invitations.
 > 
 
 ---
+
+## ✅ Notable Updates from Previous Schema
+
+| Change | Impact |
+| --- | --- |
+| `projects.team_id` added | Ensures team ownership of work |
+| `invitations.team_id` added | Enables team-aware user invites |
+| `teams.manager_id` is now unique | Enforces single manager per team |
+| Enums and defaults added in schema | Improves consistency and validation |
+| Relationship delete behaviors reviewed | Data remains clean and logically connected |
