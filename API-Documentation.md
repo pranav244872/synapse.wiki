@@ -2,7 +2,7 @@
 
 The **Synapse v1 API** is a RESTful service for handling user authentication, team and project management, task creation, and skill extraction. It is implemented using the **Gin** framework in **Go** and adheres to REST principles.
 
----
+-----
 
 ## Common Elements
 
@@ -12,10 +12,7 @@ All endpoints are prefixed with:
 
 ```
 /api/v1
-
 ```
-
----
 
 ### Authentication
 
@@ -23,128 +20,79 @@ Protected endpoints require a JSON Web Token (JWT) in the `Authorization` header
 
 ```
 Authorization: Bearer <JWT_TOKEN>
-
 ```
 
-### JWT Payload Claims
+Tokens are obtained via the `POST /auth/login` or `POST /invitations/accept` endpoints.
 
-| Claim | Type | Description |
-| --- | --- | --- |
-| `user_id` | number | ID of the authenticated user |
-| `role` | string | Role assigned to the user (`manager`, etc.) |
-| `team_id` | number | ID of the team the user belongs to |
-| `exp` | number | Expiration timestamp of the token |
+#### JWT Payload Claims
 
-Unauthorized access attempts will receive a `401 Unauthorized` response.
+| Claim     | Type   | Description                                         |
+| :-------- | :----- | :-------------------------------------------------- |
+| `user_id` | number | ID of the authenticated user.                       |
+| `role`    | string | Role of the user (`admin`, `manager`, `engineer`).  |
+| `team_id` | number | ID of the team the user belongs to.                 |
+| `exp`     | number | Expiration timestamp of the token.                  |
 
----
+Unauthorized or forbidden access attempts will receive a `401 Unauthorized` or `403 Forbidden` response, respectively.
 
 ### Error Response Format
 
-All error responses follow a consistent format:
+All error responses follow a consistent JSON format:
 
 ```json
 {
-  "error": "a message describing the failure"
+  "error": "A message describing the failure."
 }
-
 ```
 
----
+-----
 
-## Endpoints
+## Public Endpoints
 
-### 🔐 Authentication
+These endpoints are publicly accessible and do not require an authentication token.
 
-### `POST /api/v1/auth/login`
+### 🔐 Authenticate User
 
-Authenticates a user and returns a JWT token.
+`POST /auth/login`
 
-- **Authorization:** Public
+Authenticates a user with an email and password and returns a session JWT.
 
 **Request Body**
 
 ```json
 {
-  "email": "manager@synapse.com",
-  "password": "securepassword123"
+  "email": "manager@example.com",
+  "password": "securepassword"
 }
-
 ```
 
-**Success Response**
+| Field      | Type   | Required | Constraints          | Description                           |
+| :--------- | :----- | :------- | :------------------- | :------------------------------------ |
+| `email`    | string | ✅ Yes   | Valid email format   | The user's registered email address.  |
+| `password` | string | ✅ Yes   | min=6                | The user's password.                  |
+
+**Success Response (200 OK)**
 
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
-
 ```
 
 **Error Codes**
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Invalid/missing fields |
-| 401 | Unauthorized | Incorrect credentials |
-| 404 | Not Found | Email not associated with any user |
-| 500 | Internal Server Error | Database or server issue |
+| Code | Status                 | Description                                    |
+| :--- | :--------------------- | :--------------------------------------------- |
+| 400  | Bad Request            | Invalid or missing fields in the request body. |
+| 401  | Unauthorized           | The provided password is incorrect.            |
+| 404  | Not Found              | No user exists with the provided email.        |
+| 500  | Internal Server Error  | A database or server-side error occurred.      |
 
----
+### ✅ Accept an Invitation
 
-### 📩 Invitations
+`POST /invitations/accept`
 
-### `POST /api/v1/invitations`
-
-Sends an invitation to join a team.
-
-- **Authorization:** Protected (JWT)
-
-**Request Body**
-
-```json
-{
-  "email": "new.engineer@example.com",
-  "role": "engineer"
-}
-
-```
-
-**Success Response**
-
-```json
-{
-  "id": 12,
-  "inviter_id": 1,
-  "email_to_invite": "new.engineer@example.com",
-  "role_to_invite": "engineer",
-  "team_id": { "Int64": 1, "Valid": true },
-  "token": "unique-invitation-token-string",
-  "status": "pending",
-  "created_at": "2025-08-01T14:30:00Z",
-  "expires_at": "2025-08-08T14:30:00Z"
-}
-
-```
-
-**Error Codes**
-
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Missing/invalid fields, missing `team_id` for managers |
-| 401 | Unauthorized | No valid token |
-| 403 | Forbidden | Engineers cannot invite managers |
-| 404 | Not Found | `team_id` does not exist |
-| 409 | Conflict | Duplicate invitation or team already has a manager |
-| 500 | Server Error | Database failure or other internal issue |
-
----
-
-### `POST /api/v1/invitations/accept`
-
-Accepts an invitation and registers a user.
-
-- **Authorization:** Public
+Allows a new user to register by providing a valid invitation token, name, and password. It also processes their resume to extract skills. On success, it returns the new user's details and a session JWT.
 
 **Request Body**
 
@@ -153,213 +101,306 @@ Accepts an invitation and registers a user.
   "token": "unique-invitation-token-string",
   "name": "Jane Doe",
   "password": "newsecurepassword",
-  "resumeText": "Experienced software engineer with skills in Go, Python, and AWS."
+  "resumeText": "Experienced Go developer with skills in PostgreSQL and Docker."
 }
-
 ```
 
-**Success Response**
+| Field        | Type   | Required | Constraints | Description                                    |
+| :----------- | :----- | :------- | :---------- | :--------------------------------------------- |
+| `token`      | string | ✅ Yes   |             | The unique token from the invitation email.    |
+| `name`       | string | ✅ Yes   |             | The user's full name.                          |
+| `password`   | string | ✅ Yes   | min=6       | The desired password for the new account.      |
+| `resumeText` | string | ✅ Yes   |             | The user's resume content for skill extraction.|
+
+**Success Response (200 OK)**
 
 ```json
 {
   "user": {
     "id": 15,
     "name": "Jane Doe",
-    "email": "new.engineer@example.com",
+    "email": "new.user@example.com",
     "role": "engineer",
     "team_id": { "Int64": 1, "Valid": true },
-    "created_at": "2025-08-01T14:45:00Z"
+    "created_at": "2025-08-02T15:45:00Z"
   },
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
-
 ```
 
 **Error Codes**
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Invalid data, expired/invalid invitation |
-| 404 | Not Found | Invitation token not found |
-| 500 | Server Error | Skill extraction or user creation failure |
+| Code | Status                 | Description                                                         |
+| :--- | :--------------------- | :------------------------------------------------------------------ |
+| 400  | Bad Request            | Invalid or missing fields in the request body.                      |
+| 404  | Not Found              | The invitation token is invalid or has expired.                     |
+| 500  | Internal Server Error  | User creation, password hashing, or skill processing failed.        |
 
----
+-----
 
-### 📁 Teams
+## Admin Endpoints
 
-### `POST /api/v1/teams`
+These endpoints are protected and require a user with the `admin` role.
 
-Creates a new team. Only accessible by users with the **admin** role.
+### 🏛️ Team Management
 
-- **Authorization:** Protected (Role: `admin`)
+#### Create Team
 
----
+`POST /admin/teams`
+
+Creates a new team. The team is created without a manager, who must be invited separately.
 
 **Request Body**
 
 ```json
 {
-  "team_name": "Engineering Alpha"
+  "team_name": "Core Platform Team"
 }
-
 ```
 
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| team_name | string | ✅ Yes | Unique name of the new team. |
-
----
-
-**Success Response**
+**Success Response (201 Created)**
 
 ```json
 {
-  "id": 3,
-  "team_name": "Engineering Alpha",
+  "id": 4,
+  "team_name": "Core Platform Team",
   "manager_id": null,
-  "created_at": "2025-08-01T15:00:00Z"
+  "created_at": "2025-08-02T16:00:00Z"
 }
-
 ```
 
-| Field | Type | Description |
-| --- | --- | --- |
-| id | integer | Unique ID of the team. |
-| team_name | string | Name of the newly created team. |
-| manager_id | integer|null | Will be `null` until a manager is assigned. |
-| created_at | string | Timestamp of when the team was created (ISO8601). |
+#### List Teams
 
----
+`GET /admin/teams`
 
-**Error Codes**
+Retrieves a paginated list of all teams and their assigned managers.
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Input validation failed (e.g., missing or invalid `team_name`). |
-| 401 | Unauthorized | JWT is missing or invalid. |
-| 403 | Forbidden | User does not have admin privileges. |
-| 500 | Server Error | Team creation failed due to a backend error. |
+**Query Parameters**
+| Parameter   | Type    | Required | Constraints      | Description                     |
+| :---------- | :------ | :------- | :--------------- | :------------------------------ |
+| `page_id`   | integer | ✅ Yes   | min=1            | The page number to retrieve.    |
+| `page_size` | integer | ✅ Yes   | min=5, max=20    | The number of teams per page.   |
 
----
+**Success Response (200 OK)**
 
-**Notes**
+```json
+[
+    {
+        "id": 1,
+        "team_name": "Frontend Wizards",
+        "created_at": "2025-08-01T10:00:00Z",
+        "manager_id": 2,
+        "manager_name": "Alice Manager"
+    }
+]
+```
 
-- The `manager_id` field is intentionally unset on team creation. Managers are assigned via an invitation-accept flow.
-- Team names are assumed to be unique; conflicts (e.g., duplicate names) may cause server errors depending on database constraints.
+### ✉️ Invitation Management (Admin)
 
----
+#### Invite a Manager
 
-### 📁 Projects
+`POST /admin/invitations`
 
-### `POST /api/v1/projects`
-
-Creates a new project for the manager’s team.
-
-- **Authorization:** Protected (Role: `manager`)
+Creates and sends an invitation for a user to become a manager of a specific team.
 
 **Request Body**
 
 ```json
 {
-  "name": "Synapse Q4 Feature Launch",
-  "description": "Develop and launch the new real-time collaboration feature set."
+  "email": "new.manager@example.com",
+  "team_id": 4
 }
-
 ```
 
-**Success Response**
+**Success Response (201 Created)**
 
 ```json
 {
-  "id": 5,
-  "project_name": "Synapse Q4 Feature Launch",
-  "description": {
-    "String": "Develop and launch the new real-time collaboration feature set.",
-    "Valid": true
-  },
-  "team_id": 1,
-  "created_at": "2025-08-01T15:00:00Z"
+    "Invitation": {
+        "id": 13,
+        "inviter_id": 1,
+        "email_to_invite": "new.manager@example.com",
+        "role_to_invite": "manager",
+        "team_id": { "Int64": 4, "Valid": true },
+        "token": "another-unique-invitation-token",
+        "status": "pending",
+        "created_at": "2025-08-02T16:10:00Z",
+        "expires_at": "2025-08-09T16:10:00Z"
+    }
 }
-
 ```
 
 **Error Codes**
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Validation failure |
-| 401 | Unauthorized | JWT is missing or invalid |
-| 403 | Forbidden | User is not a manager or lacks team assignment |
-| 500 | Server Error | Project creation failed in backend |
+| Code | Status    | Description                                                              |
+| :--- | :-------- | :----------------------------------------------------------------------- |
+| 404  | Not Found | The specified `team_id` does not exist.                                  |
+| 409  | Conflict  | An invitation already exists for this email, or the team already has a manager. |
 
----
+#### List Invitations
 
-### ✅ Tasks
+`GET /admin/invitations`
 
-### `POST /api/v1/tasks`
+Retrieves a paginated list of invitations. By default, it lists **all** invitations across the system. It can be filtered to show only invitations sent by the authenticated admin.
 
-Creates a new task for a specific project. Extracts and links required skills from the description.
+**Query Parameters**
+| Parameter   | Type    | Required | Constraints      | Description                                                                 |
+| :---------- | :------ | :------- | :--------------- | :-------------------------------------------------------------------------- |
+| `page_id`   | integer | ✅ Yes   | min=1            | The page number to retrieve.                                                |
+| `page_size` | integer | ✅ Yes   | min=5, max=20    | The number of invitations per page.                                         |
+| `inviter_id`| string  | ❌ No    | `me`             | Optional. If set to `me`, returns only invitations sent by the current admin. |
 
-- **Authorization:** Protected (Role: `manager`)
+**Success Response (200 OK)**
+An array of invitation objects. If no filter is applied, the objects include details about the inviter.
+
+#### Delete an Invitation
+
+`DELETE /admin/invitations/:id`
+
+Deletes a pending invitation by its ID.
+
+**URL Parameters**
+| Parameter | Type    | Required | Description                       |
+| :-------- | :------ | :------- | :-------------------------------- |
+| `id`      | integer | ✅ Yes   | The ID of the invitation to delete.|
+
+**Success Response**
+A `204 No Content` status with an empty body.
+
+**Error Codes**
+
+| Code | Status    | Description                                             |
+| :--- | :-------- | :------------------------------------------------------ |
+| 404  | Not Found | Invitation with the given ID not found or already processed. |
+
+-----
+
+## Manager Endpoints
+
+These endpoints are protected and require a user with the `manager` role.
+
+### ✉️ Invitation Management (Manager)
+
+#### Invite an Engineer
+
+`POST /manager/invitations`
+
+Creates and sends an invitation for a new user to join the manager's team as an engineer. The team is inferred from the manager's JWT token.
+
+**Request Body**
+
+```json
+{
+  "email": "new.engineer@example.com"
+}
+```
+
+**Success Response (200 OK)**
+The created invitation object.
+
+**Error Codes**
+
+| Code | Status    | Description                                    |
+| :--- | :-------- | :--------------------------------------------- |
+| 403  | Forbidden | The inviter is not authorized.                 |
+| 409  | Conflict  | An invitation for this email already exists.   |
+
+#### List Sent Invitations
+
+`GET /manager/invitations`
+
+Retrieves a paginated list of invitations sent **only by the currently authenticated manager**.
+
+**Query Parameters**
+| Parameter   | Type    | Required | Constraints      | Description                           |
+| :---------- | :------ | :------- | :--------------- | :------------------------------------ |
+| `page_id`   | integer | ✅ Yes   | min=1            | The page number to retrieve.          |
+| `page_size` | integer | ✅ Yes   | min=5, max=20    | The number of invitations per page.   |
+
+**Success Response (200 OK)**
+An array of invitation objects sent by the manager.
+
+```json
+[
+    {
+        "id": 14,
+        "inviter_id": 2,
+        "email_to_invite": "new.engineer@example.com",
+        "role_to_invite": "engineer",
+        "team_id": { "Int64": 1, "Valid": true },
+        "token": "some-engineer-invitation-token",
+        "status": "pending",
+        "created_at": "2025-08-02T16:30:00Z",
+        "expires_at": "2025-08-09T16:30:00Z"
+    }
+]
+```
+
+### 📁 Project Management
+
+#### Create a Project
+
+`POST /manager/projects`
+
+Creates a new project within the manager's team. The `team_id` is automatically assigned based on the manager's token.
+
+**Request Body**
+
+```json
+{
+  "name": "Q4 Feature Launch",
+  "description": "All tasks related to the Q4 feature launch."
+}
+```
+
+**Success Response (201 Created)**
+The created project object.
+
+### ✅ Task Management
+
+#### Create a Task
+
+`POST /manager/tasks`
+
+Creates a new task within a project owned by the manager's team. It automatically extracts required skills from the task description.
 
 **Request Body**
 
 ```json
 {
   "project_id": 5,
-  "title": "Setup CI/CD Pipeline",
-  "description": "Implement a full CI/CD pipeline using Github Actions and Docker. Requires containerization.",
+  "title": "Implement Real-time API",
+  "description": "Requires experience with Golang and WebSockets.",
   "priority": "high"
 }
-
 ```
 
-**Success Response**
+**Success Response (201 Created)**
 
 ```json
 {
   "Task": {
     "id": 21,
     "project_id": { "Int64": 5, "Valid": true },
-    "title": "Setup CI/CD Pipeline",
-    "description": {
-      "String": "Implement a full CI/CD pipeline using Github Actions and Docker.",
-      "Valid": true
-    },
-    "status": "todo",
+    "title": "Implement Real-time API",
+    "description": { "String": "Requires experience with Golang and WebSockets.", "Valid": true },
+    "status": "open",
     "priority": "high",
-    "created_at": "2025-08-01T15:10:00Z",
-    "updated_at": "2025-08-01T15:10:00Z"
+    "created_at": "2025-08-02T17:00:00Z",
+    "updated_at": "2025-08-02T17:00:00Z"
   },
   "RequiredSkills": [
-    { "id": 1, "name": "github-actions", "created_at": "2025-08-01T15:10:00Z" },
-    { "id": 4, "name": "docker", "created_at": "2025-08-01T15:10:00Z" }
+    { "id": 10, "name": "go", "created_at": "..." },
+    { "id": 25, "name": "websockets", "created_at": "..." }
   ]
 }
-
 ```
 
-**Error Codes**
+### 🤖 Get Task Recommendations
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Missing or invalid task fields |
-| 401 | Unauthorized | Token is missing or invalid |
-| 403 | Forbidden | User is not authorized to create tasks in the target project |
-| 404 | Not Found | Project does not exist |
-| 500 | Server Error | Skill extraction or task creation failed |
+`POST /manager/recommendations`
 
----
-
-### 🤖 Recommendations
-
-### `POST /api/v1/recommendations`
-
-Fetches recommended engineers for a specific task using required skills and an external ML-based recommendation engine.
-
-- **Authorization:** Protected (Role: `manager`)
-
----
+Fetches a list of recommended engineers from the manager's team who are best suited for a given task, based on an external recommendation service.
 
 **Request Body**
 
@@ -368,17 +409,14 @@ Fetches recommended engineers for a specific task using required skills and an e
   "task_id": 21,
   "limit": 5
 }
-
 ```
 
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `task_id` | number | ✅ Yes | ID of the task for which recommendations are requested |
-| `limit` | number | ❌ No | Max number of recommendations to return (default: 10, max: 50) |
+| Field     | Type   | Required | Description                                                    |
+| :-------- | :----- | :------- | :------------------------------------------------------------- |
+| `task_id` | number | ✅ Yes   | ID of the task to get recommendations for.                     |
+| `limit`   | number | ❌ No    | Max number of recommendations to return (default: 10, max: 50).|
 
----
-
-**Success Response**
+**Success Response (200 OK)**
 
 ```json
 {
@@ -386,48 +424,23 @@ Fetches recommended engineers for a specific task using required skills and an e
     {
       "user_id": 7,
       "name": "Alice Engineer",
-      "email": "alice@synapse.com",
+      "email": "alice@example.com",
       "score": 0.92
     },
     {
-      "user_id": 12,
-      "name": "Bob Developer",
-      "email": "bob@synapse.com",
+      "user_id": 15,
+      "name": "Jane Doe",
+      "email": "jane.doe@example.com",
       "score": 0.85
     }
   ]
 }
-
 ```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `user_id` | number | ID of the recommended engineer |
-| `name` | string | Name of the recommended engineer |
-| `email` | string | Email of the recommended engineer |
-| `score` | number | Relevance score from the recommender engine (0–1.0) |
-
----
 
 **Error Codes**
 
-| Code | Status | Description |
-| --- | --- | --- |
-| 400 | Bad Request | Invalid `task_id` or request format |
-| 401 | Unauthorized | JWT token is missing or invalid |
-| 403 | Forbidden | Requester is not a manager or task does not belong to manager’s team |
-| 404 | Not Found | Task ID not found |
-| 503 | Service Unavailable | Recommender service is down or returns an error |
-| 500 | Server Error | Internal DB or enrichment error |
-
----
-
-**Notes**
-
-- The endpoint first verifies the manager is authenticated and assigned to a team.
-- It ensures the task belongs to the manager’s team.
-- Then it fetches the required skills for the task and queries the **Synapse Recommender API**.
-- Results are enriched with engineer names and emails before being returned.
-- If no matching engineers are found or no skills are linked to the task, the `recommendations` array will be empty.
-
----
+| Code | Status                 | Description                                                        |
+| :--- | :--------------------- | :----------------------------------------------------------------- |
+| 403  | Forbidden              | The task does not belong to the manager's team.                    |
+| 404  | Not Found              | The `task_id` does not exist.                                      |
+| 503  | Service Unavailable    | The external recommendation service failed or is unavailable.      |
