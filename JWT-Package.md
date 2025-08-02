@@ -1,6 +1,6 @@
 # 🔐 `token` – JWT Authentication Engine
 
-The `token` package provides a secure and minimal interface to **create** and **validate JSON Web Tokens (JWTs)** using a symmetric key (HMAC-SHA256).
+The `token` package offers a secure and minimal interface to **create** and **validate JSON Web Tokens (JWTs)** using a **HMAC-SHA256 symmetric key**. It now supports embedding **user role** and **team membership** directly in the token payload.
 
 ---
 
@@ -15,7 +15,7 @@ type JWTMaker struct {
 
 ```
 
-A signer/verifier that generates and checks JWTs using a 32+ character secret.
+A signer/verifier that securely generates and validates JWTs using a 32+ character secret key.
 
 ---
 
@@ -26,9 +26,9 @@ func NewJWTMaker(secretKey string) (*JWTMaker, error)
 
 ```
 
-Initializes a new JWTMaker instance with the given `secretKey`.
+Initializes a new `JWTMaker` instance with the given `secretKey`.
 
-- 🔒 Must be at least 32 characters to ensure strong HMAC security.
+- ✅ Must be **at least 32 characters** to ensure HMAC security.
 - ❌ Returns an error if the key is too short.
 
 ---
@@ -47,20 +47,19 @@ if err != nil {
 
 ## 🎟️ Token Operations
 
----
-
 ### `CreateToken`
 
 ```go
 func (maker *JWTMaker) CreateToken(
 	userID int64,
 	role db.UserRole,
+	teamID pgtype.Int8,
 	duration time.Duration,
 ) (string, error)
 
 ```
 
-Generates a new JWT for the specified `userID` and `role`, with a given duration until expiry.
+Generates a signed JWT for the specified user, optionally including their `teamID`.
 
 ### 🔐 Payload Claims
 
@@ -69,27 +68,36 @@ Generates a new JWT for the specified `userID` and `role`, with a given duration
   "user_id": 42,
   "role": "engineer",
   "exp": 1710000000,
-  "iat": 1709996400
+  "iat": 1709996400,
+  "team_id": 3
 }
 
 ```
 
-- `user_id`: Your app's user ID
-- `role`: Custom role (from your DB)
-- `exp`: Expiration time (UNIX timestamp)
-- `iat`: Issued-at time
+| Claim | Type | Description |
+| --- | --- | --- |
+| `user_id` | `int64` | User’s unique ID |
+| `role` | `string` | Role from the `user_role` enum |
+| `team_id` | `int64` | *(optional)* Team ID if user belongs to one |
+| `exp` | `int64` | Expiration timestamp (UNIX) |
+| `iat` | `int64` | Issued-at timestamp (UNIX) |
+
+> Only adds team_id if it is valid (non-null).
+> 
 
 ---
 
 ### ✅ Example
 
 ```go
-tokenString, err := maker.CreateToken(42, "engineer", 15*time.Minute)
+teamID := pgtype.Int8{Int64: 3, Valid: true}
+
+tokenStr, err := maker.CreateToken(42, "engineer", teamID, 15*time.Minute)
+if err != nil {
+	log.Fatal("failed to create token")
+}
 
 ```
-
-> ✅ Creates a signed token usable in Authorization headers.
-> 
 
 ---
 
@@ -100,31 +108,30 @@ func (maker *JWTMaker) VerifyToken(tokenString string) (jwt.MapClaims, error)
 
 ```
 
-Verifies the given JWT string and extracts claims if valid.
+Verifies the given JWT string and returns the decoded claims.
 
 ### ✅ Validates:
 
-- Signature (HMAC-SHA256)
-- Expiration (`exp`)
-- Structure and claims
+- ✅ Signature algorithm is **HMAC-SHA256**
+- ✅ Token is **well-formed**
+- ✅ Token is **not expired**
+- ✅ Claims are properly structured
 
 ---
 
 ### ✅ Example
 
 ```go
-claims, err := maker.VerifyToken(tokenString)
+claims, err := maker.VerifyToken(tokenStr)
 if err != nil {
-	log.Fatal("token is invalid")
+	log.Fatal("invalid token")
 }
 
 userID := claims["user_id"]
 role := claims["role"]
+teamID := claims["team_id"] // may be nil if not included
 
 ```
-
-> 🔍 Used in auth middleware to check if the user is authorized to access protected routes.
-> 
 
 ---
 
@@ -132,28 +139,30 @@ role := claims["role"]
 
 | Function | Description | Returns | Notes |
 | --- | --- | --- | --- |
-| `NewJWTMaker` | Creates a signer with secret key | `*JWTMaker` | Key must be ≥ 32 chars |
-| `CreateToken` | Signs a JWT for a user | `string` | Includes userID, role, exp, iat |
-| `VerifyToken` | Validates a JWT and extracts claims | `jwt.MapClaims` | Rejects tampered or expired tokens |
+| `NewJWTMaker` | Create signer with secret key | `*JWTMaker` | Key must be ≥ 32 characters |
+| `CreateToken` | Generate JWT with user metadata | `string` | Includes `user_id`, `role`, `team_id?`, `exp`, `iat` |
+| `VerifyToken` | Validate JWT and extract claims | `jwt.MapClaims` | Checks signature & expiration |
 
 ---
 
-## 🔐 Token Lifecycle Example
+## 🔄 Token Lifecycle Example
 
 ```go
-maker, _ := token.NewJWTMaker("this-is-my-very-secure-key-123456789")
-token, _ := maker.CreateToken(99, "admin", 30*time.Minute)
+maker, _ := token.NewJWTMaker("this-is-my-secure-key-that-is-very-long-123")
+teamID := pgtype.Int8{Int64: 7, Valid: true}
 
-claims, err := maker.VerifyToken(token)
+tokenStr, _ := maker.CreateToken(99, "admin", teamID, 30*time.Minute)
+
+claims, err := maker.VerifyToken(tokenStr)
 if err != nil {
 	log.Fatal("invalid token")
 }
 
-fmt.Printf("User %v has role %v\n", claims["user_id"], claims["role"])
+fmt.Printf("User %v has role %v and team %v\n",
+	claims["user_id"],
+	claims["role"],
+	claims["team_id"])
 
 ```
 
-> 🔁 Typical usage for login, session handling, and API authentication.
-> 
-
----
+> 🔁 Use in login handlers, middleware, and access guards.
