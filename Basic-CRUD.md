@@ -59,6 +59,7 @@ skills
 | `DeleteSkill` | Delete | Deletes a skill from the database by its ID. | `ctx context.Context`, `id int64` | `error` |
 
 projects
+
 | Function Name | Operation Type | Description | Arguments | Returns |
 | --- | --- | --- | --- | --- |
 | `CountProjects` | Read (Select) | Returns the total number of projects. | `ctx context.Context` | `int64`, `error` |
@@ -97,10 +98,15 @@ invitations
 
 | Function Name | Operation Type | Description | Arguments | Returns |
 | --- | --- | --- | --- | --- |
-| `CreateInvitation` | Create (Insert) | Inserts a new invitation into the `invitations` table. | `ctx context.Context`,`arg CreateInvitationParams { Email string, InvitationToken string, RoleToInvite UserRole, InviterID int64, ExpiresAt pgtype.Timestamp }` | `Invitation`, `error` |
+| `CreateInvitation` | Create (Insert) | Inserts a new invitation into the `invitations` table. | `ctx context.Context`,`arg CreateInvitationParams { Email string, InvitationToken string, RoleToInvite UserRole, InviterID int64, ExpiresAt pgtype.Timestamp, TeamID pgtype.Int8 }` | `Invitation`, `error` |
+| `DeleteInvitation` | Delete | Deletes a pending invitation by its ID. | `ctx context.Context`, `id int64` | `error` |
+| `GetExpiredPendingInvitations` | Read (Select) | Retrieves all **pending** invitations that have **expired**. | `ctx context.Context` | `[]Invitation`, `error` |
 | `GetInvitationByEmail` | Read (Select) | Retrieves a **pending** invitation for a given email to prevent duplicates. | `ctx context.Context`, `email string` | `Invitation`, `error` |
 | `GetInvitationByToken` | Read (Select) | Fetches a **valid, non-expired** pending invitation using the token. | `ctx context.Context`, `invitationToken string` | `Invitation`, `error` |
-| `UpdateInvitationStatus` | Update | Updates the status (e.g., to `'accepted'` or `'expired'`) of an invitation. | `ctx context.Context`,`arg UpdateInvitationStatusParams { ID int64, Status string }` | `Invitation`, `error` |
+| `ListInvitations` | Read (Select) | Retrieves a paginated list of all invitations, ordered by creation date. | `ctx context.Context`,`arg ListInvitationsParams { Limit int32, Offset int32 }` | `[]Invitation`, `error` |
+| `ListInvitationsByInviter` | Read (Select) | Retrieves a paginated list of invitations sent by a specific inviter. | `ctx context.Context`,`arg ListInvitationsByInviterParams { InviterID int64, Limit int32, Offset int32 }` | `[]Invitation`, `error` |
+| `ListInvitationsWithInviter` | Read (Select) | Retrieves invitations with inviter’s name and email by joining with the `users` table. | `ctx context.Context`,`arg ListInvitationsWithInviterParams { Limit int32, Offset int32 }` | `[]ListInvitationsWithInviterRow`, `error` |
+| `UpdateInvitationStatus` | Update | Updates the status (e.g., to `'accepted'`, `'expired'`, or `'revoked'`) of an invitation. | `ctx context.Context`,`arg UpdateInvitationStatusParams { ID int64, Status string }` | `Invitation`, `error` |
 
 helper functions
 
