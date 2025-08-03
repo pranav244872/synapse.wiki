@@ -24,10 +24,12 @@ teams
 | Function Name | Operation Type | Description | Arguments | Returns |
 | --- | --- | --- | --- | --- |
 | `CreateTeam` | Create (Insert) | Inserts a new team into the `teams` table. Includes optional `manager_id`. | `ctx context.Context`,`arg CreateTeamParams { TeamName string; ManagerID pgtype.Int8 }` | `Team`, `error` |
+| `CountTeams` | Read (Select) | Returns the total number of teams in the database. | `ctx context.Context` | `int64`, `error` |
 | `GetTeam` | Read (Select) | Retrieves a single team by its unique ID. | `ctx context.Context`,`id int64` | `Team`, `error` |
 | `GetTeamByManagerID` | Read (Select) | Fetches a team by the manager’s user ID. | `ctx context.Context`,`managerID pgtype.Int8` | `Team`, `error` |
 | `ListTeams` | Read (Select) | Retrieves a paginated list of all teams ordered by ID. | `ctx context.Context`,`arg ListTeamsParams { Limit int32; Offset int32 }` | `[]Team`, `error` |
 | `ListTeamsWithManagers` | Read (Join) | Lists all teams along with their manager’s name and email (via LEFT JOIN). | `ctx context.Context`,`arg ListTeamsWithManagersParams { Limit int32; Offset int32 }` | `[]ListTeamsWithManagersRow`, `error` |
+| `ListUnmanagedTeams` | Read (Select) | Retrieves all teams that do not currently have a manager assigned. | `ctx context.Context` | `[]Team`, `error` |
 | `UpdateTeam` | Update | Updates the team name and/or manager ID using COALESCE. | `ctx context.Context`,`arg UpdateTeamParams { ID int64; TeamName pgtype.Text; ManagerID pgtype.Int8 }` | `Team`, `error` |
 | `DeleteTeam` | Delete | Deletes a team from the database by its ID. | `ctx context.Context`,`id int64` | `error` |
 
@@ -50,10 +52,12 @@ skills
 | `CreateSkill` | Create (Insert) | Inserts a new skill into the `skills` table. | `ctx context.Context`, `arg CreateSkillParams { SkillName string, IsVerified bool }` | `Skill`, `error` |
 | `CreateManySkills` | Create (Insert) | Inserts multiple skills into the `skills` table using array unnesting. | `ctx context.Context`, `arg CreateManySkillsParams { Column1 []string, Column2 []bool }` | `[]Skill`, `error` |
 | `UpsertSkill` | Upsert (Insert/Update) | Inserts a new skill or updates it if it already exists based on `skill_name`. | `ctx context.Context`, `arg UpsertSkillParams { SkillName string, IsVerified bool }` | `Skill`, `error` |
+| `CountSkillsByStatus` | Read (Select) | Returns the total number of skills for a given verification status. | `ctx context.Context`, `isVerified bool` | `int64`, `error` |
 | `GetSkill` | Read (Select) | Retrieves a single skill by its unique ID. | `ctx context.Context`, `id int64` | `Skill`, `error` |
 | `GetSkillByName` | Read (Select) | Retrieves a skill by its name (case-insensitive). | `ctx context.Context`, `lower string` | `Skill`, `error` |
 | `ListSkills` | Read (Select) | Retrieves a paginated list of all skills, ordered by ID. | `ctx context.Context`, `arg ListSkillsParams { Limit int32, Offset int32 }` | `[]Skill`, `error` |
 | `ListSkillsByNames` | Read (Select) | Retrieves all skills whose names match any in the given list. | `ctx context.Context`, `dollar_1 []string` | `[]Skill`, `error` |
+| `ListSkillsByStatus` | Read (Select) | Retrieves a paginated list of skills based on their verification status. | `ctx context.Context`, `arg ListSkillsByStatusParams { IsVerified bool, Limit int32, Offset int32 }` | `[]Skill`, `error` |
 | `UpdateSkill` | Update | Updates the name of a specific skill. | `ctx context.Context`, `arg UpdateSkillParams { ID int64, SkillName string }` | `Skill`, `error` |
 | `UpdateSkillVerification` | Update | Updates the `is_verified` status of a skill. | `ctx context.Context`, `arg UpdateSkillVerificationParams { ID int64, IsVerified bool }` | `Skill`, `error` |
 | `DeleteSkill` | Delete | Deletes a skill from the database by its ID. | `ctx context.Context`, `id int64` | `error` |
@@ -99,7 +103,8 @@ invitations
 | Function Name | Operation Type | Description | Arguments | Returns |
 | --- | --- | --- | --- | --- |
 | `CreateInvitation` | Create (Insert) | Inserts a new invitation into the `invitations` table. | `ctx context.Context`,`arg CreateInvitationParams { Email string, InvitationToken string, RoleToInvite UserRole, InviterID int64, ExpiresAt pgtype.Timestamp, TeamID pgtype.Int8 }` | `Invitation`, `error` |
-| `DeleteInvitation` | Delete | Deletes a pending invitation by its ID. | `ctx context.Context`, `id int64` | `error` |
+| `CountInvitations` | Read (Select) | Returns the total count of all invitations in the database. | `ctx context.Context` | `int64`, `error` |
+| `CountInvitationsByInviter` | Read (Select) | Returns the total count of invitations sent by a specific inviter. | `ctx context.Context`, `inviterID int64` | `int64`, `error` |
 | `GetExpiredPendingInvitations` | Read (Select) | Retrieves all **pending** invitations that have **expired**. | `ctx context.Context` | `[]Invitation`, `error` |
 | `GetInvitationByEmail` | Read (Select) | Retrieves a **pending** invitation for a given email to prevent duplicates. | `ctx context.Context`, `email string` | `Invitation`, `error` |
 | `GetInvitationByToken` | Read (Select) | Fetches a **valid, non-expired** pending invitation using the token. | `ctx context.Context`, `invitationToken string` | `Invitation`, `error` |
@@ -107,6 +112,7 @@ invitations
 | `ListInvitationsByInviter` | Read (Select) | Retrieves a paginated list of invitations sent by a specific inviter. | `ctx context.Context`,`arg ListInvitationsByInviterParams { InviterID int64, Limit int32, Offset int32 }` | `[]Invitation`, `error` |
 | `ListInvitationsWithInviter` | Read (Select) | Retrieves invitations with inviter’s name and email by joining with the `users` table. | `ctx context.Context`,`arg ListInvitationsWithInviterParams { Limit int32, Offset int32 }` | `[]ListInvitationsWithInviterRow`, `error` |
 | `UpdateInvitationStatus` | Update | Updates the status (e.g., to `'accepted'`, `'expired'`, or `'revoked'`) of an invitation. | `ctx context.Context`,`arg UpdateInvitationStatusParams { ID int64, Status string }` | `Invitation`, `error` |
+| `DeleteInvitation` | Delete | Deletes a pending invitation by its ID. | `ctx context.Context`, `id int64` | `error` |
 
 helper functions
 
