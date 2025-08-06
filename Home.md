@@ -59,26 +59,3 @@ An intelligent project management tool that automatically recommends the best-fi
 | ML Recommender | Python + `surprise` (`SVD`) |
 | NLP + Skill Extraction | Gemini API |
 | Realtime Updates | Event-driven architecture (planned) |
-
----
-
-[Developer Notes](https://github.com/pranav244872/synapse/wiki/Developer-Notes)
-
-[Database Schema](https://github.com/pranav244872/synapse/wiki/Database-Schema-Documentation)
-
-[Basic CRUD](https://github.com/pranav244872/synapse/wiki/Basic-CRUD)
-
-[Utils Package](https://github.com/pranav244872/synapse/wiki/Utils-Package)
-
-[LLM package](https://github.com/pranav244872/synapse/wiki/LLM-package)
-
-[Multi-table Transactions](https://github.com/pranav244872/synapse/wiki/Multi-table-Transactions)
-
-[Config Package](https://github.com/pranav244872/synapse/wiki/Config-Package)
-
-[JWT Package](https://github.com/pranav244872/synapse/wiki/JWT-Package)
-
-[admin Tools](https://github.com/pranav244872/synapse/wiki/admin-Tools)
-
-[API Documentation](https://github.com/pranav244872/synapse/wiki/API-Documentation)
-
